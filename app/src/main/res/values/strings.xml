@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Lucky Earning</string>
+    <string name="tagline">Watch. Create. Shine.</string>
+    <string name="nav_feed">Feed</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_upload">Create</string>
+    <string name="nav_wallet">Rewards</string>
+    <string name="nav_profile">Profile</string>
+</resources>

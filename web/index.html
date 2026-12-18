@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Lucky Earning</title>
+  <meta name="application-name" content="Lucky Earning" />
+  <meta name="theme-color" content="#F5C451" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lucky Earning" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js" onerror="window.LUCKY_CONFIG=window.LUCKY_CONFIG||{}"></script>
+  <style>
+    :root {
+      --bg: #0A0A0F;
+      --surface: #13131C;
+      --card: #1B1B27;
+      --border: #2E2E42;
+      --gold: #F5C451;
+      --gold-bright: #FFDF85;
+      --gold-deep: #D49E2A;
+      --text: #F8F6F0;
+      --muted: #B3B0C4;
+      --danger: #F87171;
+      --success: #34D399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: rgba(19, 19, 28, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--gold);
+    }
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold-deep));
+    }
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button, .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    button.primary {
+      background: var(--gold);
+      color: var(--bg);
+      border-color: var(--gold);
+    }
+    button.danger { border-color: var(--danger); color: var(--danger); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      max-width: 1200px;
+      margin: 0 auto;
+      gap: 18px;
+      padding: 18px;
+    }
+    nav.sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    nav.sidebar button { text-align: left; }
+    nav.sidebar button.active {
+      background: rgba(245, 196, 81, 0.14);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .banner-warn {
+      background: #332609;
+      border: 1px solid rgba(245, 196, 81, 0.5);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    video {
+      width: 100%;
+      max-height: 440px;
+      border-radius: 12px;
+      background: #000;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.4rem; font-weight: 800; color: var(--gold); }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .hidden { display: none !important; }
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; padding-bottom: 84px; }
+      nav.sidebar {
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        flex-direction: row;
+        justify-content: space-around;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 8px 6px;
+        z-index: 30;
+      }
+      nav.sidebar button { text-align: center; padding: 8px 10px; font-size: 0.78rem; }
+    }
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: radial-gradient(circle at top, #1E180B 0%, #0A0A0F 65%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #splashScreen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #splashScreen img {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      box-shadow: 0 12px 36px rgba(245, 196, 81, 0.25);
+    }
+    .splash-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+    }
+    .splash-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<div id="splashScreen" aria-label="Lucky Earning Splash">
+  <img src="./icons/icon-192.png" alt="Lucky Earning Logo" />
+  <div class="splash-title">Lucky Earning</div>
+  <div class="splash-sub">Watch. Create. Shine.</div>
+</div>
+
+<header>
+  <div class="brand">
+    <img src="./icons/icon-192.png" alt="Lucky Earning" style="width:28px;height:28px;border-radius:8px;" />
+    <span>Lucky Earning</span>
+  </div>
+  <div class="toolbar">
+    <button id="installAppBtn" class="primary hidden">Install App</button>
+    <button id="langToggle">EN / हिंदी</button>
+    <button id="notifBtn">🔔 <span id="notifCount">0</span></button>
+    <button id="authActionBtn" class="primary">Sign In</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="navTabs">
+    <button data-tab="feed" class="active">Feed</button>
+    <button data-tab="discover">Discover</button>
+    <button data-tab="upload">Create</button>
+    <button data-tab="wallet">Rewards</button>
+    <button data-tab="profile">Profile</button>
+    <button data-tab="admin" id="adminNavBtn" class="hidden">Admin</button>
+  </nav>
+
+  <main>
+    <div id="setupNotice" class="banner-warn hidden">
+      Configure <code>window.LUCKY_CONFIG.SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> in <code>/web/config.js</code> and run <code>/supabase/migrations/</code>.
+    </div>
+    <div id="statusToast" class="banner-warn hidden"></div>
+
+    <!-- FEED -->
+    <section id="tab-feed">
+      <div class="toolbar" style="margin-bottom:12px;">
+        <button id="filterShortBtn" class="primary">Shorts</button>
+        <button id="filterLongBtn">Long Videos</button>
+        <button id="refreshFeedBtn">Refresh</button>
+      </div>
+      <div id="feedList" class="video-grid"></div>
+    </section>
+
+    <!-- DISCOVER -->
+    <section id="tab-discover" class="hidden">
+      <div class="card">
+        <input id="searchInput" type="search" placeholder="Search creators or videos..." />
+      </div>
+      <div id="searchResults"></div>
+    </section>
+
+    <!-- UPLOAD -->
+    <section id="tab-upload" class="hidden">
+      <div class="card">
+        <h3 style="color:var(--gold);margin-top:0;">Publish Video</h3>
+        <p class="muted">Uploaded videos enter moderation (pending) before appearing in public feeds.</p>
+        <select id="uploadType">
+          <option value="short">Short (Reels)</option>
+          <option value="long">Long Video</option>
+        </select>
+        <input id="uploadTitle" type="text" placeholder="Video title" />
+        <textarea id="uploadDesc" rows="3" placeholder="Description"></textarea>
+        <input id="uploadTags" type="text" placeholder="Tags (comma separated)" />
+        <label class="muted">Video File (MP4/WebM)</label>
+        <input id="uploadVideoFile" type="file" accept="video/*" />
+        <label class="muted">Optional Cover Image</label>
+        <input id="uploadThumbFile" type="file" accept="image/*" />
+        <button id="publishVideoBtn" class="primary">Upload &amp; Submit</button>
+      </div>
+    </section>
+
+    <!-- WALLET & CREATOR ANALYTICS -->
+    <section id="tab-wallet" class="hidden">
+      <div class="card">
+        <h3 style="color:var(--gold);margin-top:0;">Estimated Creator Rewards</h3>
+        <div class="stat-val" id="estPointsVal">0.00 est. pts</div>
+        <p class="muted" style="color:#FF8C42;">
+          Prototype Notice: Estimated Rewards ≠ Real Money. Withdrawals, payouts, UPI, bank details, and KYC are disabled.
+        </p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--gold);margin-top:0;">Creator Analytics</h4>
+        <div class="stats-row" id="creatorMetricsRow"></div>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--gold);margin-top:0;">Transparent Reward Calculation Rules</h4>
+        <div id="rewardRulesList"></div>
+      </div>
+    </section>
+
+    <!-- PROFILE & AUTH -->
+    <section id="tab-profile" class="hidden">
+      <div id="authCard" class="card">
+        <h3 style="color:var(--gold);margin-top:0;" id="authTitle">Sign In</h3>
+        <input id="authEmail" type="email" placeholder="Email" />
+        <input id="authPassword" type="password" placeholder="Password" />
+        <div id="signupFields" class="hidden">
+          <input id="authUsername" type="text" placeholder="Username (letters, numbers, _)" />
+          <input id="authFullName" type="text" placeholder="Full Name" />
+        </div>
+        <div class="toolbar">
+          <button id="authSubmitBtn" class="primary">Sign In</button>
+          <button id="toggleAuthModeBtn">New creator? Sign up</button>
+        </div>
+      </div>
+      <div id="profileCard" class="card hidden"></div>
+    </section>
+
+    <!-- NOTIFICATIONS MODAL CARD -->
+    <section id="tab-notifications" class="hidden">
+      <div class="card">
+        <div class="toolbar" style="justify-content:space-between;">
+          <h3 style="color:var(--gold);margin:0;">Notifications</h3>
+          <button id="markReadBtn">Mark all read</button>
+        </div>
+        <div id="notifList" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN CONSOLE -->
+    <section id="tab-admin" class="hidden">
+      <div class="card">
+        <h3 style="color:var(--gold);margin-top:0;">Admin Console</h3>
+        <div id="adminAnalytics" class="stats-row"></div>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--gold);margin-top:0;">Video Moderation</h4>
+        <div id="adminVideos"></div>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--gold);margin-top:0;">Reported Content</h4>
+        <div id="adminReports"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  const cfg = window.LUCKY_CONFIG || {};
+  const isConfigured = cfg.SUPABASE_URL && cfg.SUPABASE_URL.startsWith("https://") &&
+    !cfg.SUPABASE_URL.includes("YOUR_PROJECT_REF") && cfg.SUPABASE_ANON_KEY &&
+    !cfg.SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY");
+
+  if (!isConfigured) {
+    document.getElementById("setupNotice").classList.remove("hidden");
+  }
+
+  const supabase = isConfigured ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+  let lang = localStorage.getItem("lucky_lang") || "en";
+  let currentUser = null;
+  let currentProfile = null;
+  let videoFilter = "short";
+  let isSignup = false;
+
+  const dict = {
+    en: { signIn: "Sign In", signOut: "Sign Out", signup: "Create Account", noVids: "No approved videos yet." },
+    hi: { signIn: "साइन इन करें", signOut: "साइन आउट", signup: "नया खाता बनाएं", noVids: "अभी कोई स्वीकृत वीडियो नहीं है।" }
+  };
+
+  function toast(msg) {
+    const el = document.getElementById("statusToast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    setTimeout(() => el.classList.add("hidden"), 4500);
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+    const target = document.getElementById("tab-" + tab);
+    if (target) target.classList.remove("hidden");
+    document.querySelectorAll("#navTabs button").forEach(b => {
+      b.classList.toggle("active", b.dataset.tab === tab);
+    });
+  }
+
+  document.querySelectorAll("#navTabs button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchTab(btn.dataset.tab);
+      if (btn.dataset.tab === "wallet") loadWalletAndRules();
+      if (btn.dataset.tab === "admin") loadAdmin();
+    });
+  });
+
+  document.getElementById("langToggle").addEventListener("click", () => {
+    lang = lang === "en" ? "hi" : "en";
+    localStorage.setItem("lucky_lang", lang);
+    loadWalletAndRules();
+  });
+
+  document.getElementById("notifBtn").addEventListener("click", () => {
+    switchTab("notifications");
+    loadNotifications();
+  });
+
+  document.getElementById("authActionBtn").addEventListener("click", () => switchTab("profile"));
+  document.getElementById("toggleAuthModeBtn").addEventListener("click", () => {
+    isSignup = !isSignup;
+    document.getElementById("signupFields").classList.toggle("hidden", !isSignup);
+    document.getElementById("authTitle").textContent = isSignup ? dict[lang].signup : dict[lang].signIn;
+    document.getElementById("authSubmitBtn").textContent = isSignup ? dict[lang].signup : dict[lang].signIn;
+  });
+
+  document.getElementById("filterShortBtn").addEventListener("click", () => { videoFilter = "short"; loadFeed(); });
+  document.getElementById("filterLongBtn").addEventListener("click", () => { videoFilter = "long"; loadFeed(); });
+  document.getElementById("refreshFeedBtn").addEventListener("click", loadFeed);
+
+  document.getElementById("authSubmitBtn").addEventListener("click", async () => {
+    if (!supabase) return toast("Configure Supabase first.");
+    const email = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPassword").value;
+    if (isSignup) {
+      const username = document.getElementById("authUsername").value.trim().toLowerCase();
+      const full_name = document.getElementById("authFullName").value.trim();
+      const { error } = await supabase.auth.signUp({
+        email, password, options: { data: { username, full_name, preferred_language: lang } }
+      });
+      if (error) return toast(error.message);
+      toast("Account created!");
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return toast(error.message);
+    }
+    await refreshSession();
+  });
+
+  document.getElementById("publishVideoBtn").addEventListener("click", async () => {
+    if (!supabase || !currentUser) return toast("Please sign in first.");
+    const file = document.getElementById("uploadVideoFile").files[0];
+    const thumb = document.getElementById("uploadThumbFile").files[0];
+    const title = document.getElementById("uploadTitle").value.trim();
+    const description = document.getElementById("uploadDesc").value.trim();
+    const video_type = document.getElementById("uploadType").value;
+    const tags = document.getElementById("uploadTags").value.split(",").map(t => t.trim()).filter(Boolean);
+    if (!file || !title) return toast("Select a video and enter a title.");
+
+    const vidPath = `${currentUser.id}/${crypto.randomUUID()}_${file.name}`;
+    const { error: upErr } = await supabase.storage.from("videos").upload(vidPath, file);
+    if (upErr) return toast(upErr.message);
+    const video_url = supabase.storage.from("videos").getPublicUrl(vidPath).data.publicUrl;
+
+    let thumbnail_url = null;
+    if (thumb) {
+      const tPath = `${currentUser.id}/${crypto.randomUUID()}_${thumb.name}`;
+      const { error: tErr } = await supabase.storage.from("thumbnails").upload(tPath, thumb);
+      if (!tErr) thumbnail_url = supabase.storage.from("thumbnails").getPublicUrl(tPath).data.publicUrl;
+    }
+
+    const { error: insErr } = await supabase.from("videos").insert({
+      creator_id: currentUser.id, title, description, video_type, video_url, thumbnail_url, tags, language: lang
+    });
+    if (insErr) return toast(insErr.message);
+    toast("Video uploaded and submitted for moderation!");
+    switchTab("profile");
+  });
+
+  document.getElementById("searchInput").addEventListener("input", async (e) => {
+    if (!supabase) return;
+    const q = e.target.value.trim();
+    const container = document.getElementById("searchResults");
+    container.innerHTML = "";
+    if (q.length < 2) return;
+    const { data: users } = await supabase.from("users").select("id,username,full_name,followers_count").ilike("username", `%${q}%`).limit(10);
+    const { data: vids } = await supabase.from("videos").select("id,title,views_count,video_type").eq("status", "approved").ilike("title", `%${q}%`).limit(15);
+    (users || []).forEach(u => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.textContent = `@${u.username} (${u.followers_count} followers)`;
+      container.appendChild(card);
+    });
+    (vids || []).forEach(v => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.textContent = `${v.title} • ${v.video_type} • ${v.views_count} views`;
+      container.appendChild(card);
+    });
+  });
+
+  document.getElementById("markReadBtn").addEventListener("click", async () => {
+    if (!supabase || !currentUser) return;
+    await supabase.from("notifications").update({ is_read: true }).eq("recipient_id", currentUser.id).eq("is_read", false);
+    loadNotifications();
+  });
+
+  async function refreshSession() {
+    if (!supabase) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    currentUser = user;
+    if (user) {
+      const { data: prof } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      currentProfile = prof;
+      document.getElementById("authCard").classList.add("hidden");
+      const pCard = document.getElementById("profileCard");
+      pCard.classList.remove("hidden");
+      pCard.innerHTML = "";
+      const h = document.createElement("h3");
+      h.style.color = "var(--gold)";
+      h.textContent = `@${prof?.username || "creator"} (${prof?.role || "user"})`;
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = `${prof?.followers_count || 0} Followers • ${prof?.following_count || 0} Following`;
+      const outBtn = document.createElement("button");
+      outBtn.textContent = dict[lang].signOut;
+      outBtn.onclick = async () => { await supabase.auth.signOut(); location.reload(); };
+      pCard.append(h, p, outBtn);
+
+      document.getElementById("adminNavBtn").classList.toggle("hidden", prof?.role !== "admin");
+      document.getElementById("authActionBtn").textContent = "@" + (prof?.username || "me");
+
+      supabase.channel("notif-ch")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${user.id}` }, () => loadNotifications())
+        .subscribe();
+      loadNotifications();
+    }
+    loadFeed();
+    loadWalletAndRules();
+  }
+
+  async function loadFeed() {
+    if (!supabase) return;
+    const list = document.getElementById("feedList");
+    list.innerHTML = "";
+    const { data: videos } = await supabase
+      .from("videos")
+      .select("*, creator:users!videos_creator_id_fkey(id,username,full_name)")
+      .eq("status", "approved")
+      .eq("video_type", videoFilter)
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (!videos || videos.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "card";
+      empty.textContent = dict[lang].noVids;
+      list.appendChild(empty);
+      return;
+    }
+
+    videos.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "card";
+      const vidEl = document.createElement("video");
+      vidEl.controls = true;
+      vidEl.preload = "metadata";
+      vidEl.src = v.video_url;
+      vidEl.onplay = () => supabase.rpc("increment_video_view", { p_video_id: v.id, p_watch_seconds: 5 });
+      const title = document.createElement("h4");
+      title.textContent = v.title;
+      const meta = document.createElement("p");
+      meta.className = "muted";
+      meta.textContent = `@${v.creator?.username || "creator"} • ${v.views_count} views • ${v.likes_count} likes`;
+      const actions = document.createElement("div");
+      actions.className = "toolbar";
+      const likeBtn = document.createElement("button");
+      likeBtn.textContent = `❤ ${v.likes_count}`;
+      likeBtn.onclick = async () => {
+        if (!currentUser) return toast("Sign in to like");
+        await supabase.from("likes").insert({ user_id: currentUser.id, video_id: v.id });
+        loadFeed();
+      };
+      const shareBtn = document.createElement("button");
+      shareBtn.textContent = "Share";
+      shareBtn.onclick = async () => {
+        await supabase.rpc("increment_video_share", { p_video_id: v.id });
+        navigator.clipboard?.writeText(v.video_url);
+        toast("Link copied!");
+      };
+      actions.append(likeBtn, shareBtn);
+      card.append(vidEl, title, meta, actions);
+      list.appendChild(card);
+    });
+  }
+
+  async function loadNotifications() {
+    if (!supabase || !currentUser) return;
+    const { data } = await supabase.from("notifications").select("*").eq("recipient_id", currentUser.id).order("created_at", { ascending: false }).limit(30);
+    const unread = (data || []).filter(n => !n.is_read).length;
+    document.getElementById("notifCount").textContent = String(unread);
+    const container = document.getElementById("notifList");
+    container.innerHTML = "";
+    (data || []).forEach(n => {
+      const row = document.createElement("div");
+      row.className = "card";
+      const t = document.createElement("strong");
+      t.textContent = n.title;
+      const b = document.createElement("div");
+      b.className = "muted";
+      b.textContent = n.body || "";
+      row.append(t, b);
+      container.appendChild(row);
+    });
+  }
+
+  async function loadWalletAndRules() {
+    if (!supabase) return;
+    const { data: rules } = await supabase.from("reward_rules").select("*").order("created_at", { ascending: true });
+    const rulesEl = document.getElementById("rewardRulesList");
+    rulesEl.innerHTML = "";
+    (rules || []).forEach(r => {
+      const row = document.createElement("div");
+      row.className = "card";
+      const title = document.createElement("strong");
+      title.textContent = lang === "hi" ? r.title_hi : r.title_en;
+      const desc = document.createElement("div");
+      desc.className = "muted";
+      desc.textContent = `${lang === "hi" ? r.description_hi : r.description_en} (${r.points_per_unit} / ${r.unit_label})`;
+      row.append(title, desc);
+      rulesEl.appendChild(row);
+    });
+
+    if (currentUser) {
+      const { data: est } = await supabase.rpc("get_creator_estimated_rewards", { p_creator_id: currentUser.id });
+      if (est) {
+        document.getElementById("estPointsVal").textContent = `${Number(est.total_estimated_points || 0).toFixed(2)} est. pts`;
+        const metricsRow = document.getElementById("creatorMetricsRow");
+        metricsRow.innerHTML = "";
+        Object.entries(est.metrics || {}).forEach(([k, val]) => {
+          const box = document.createElement("div");
+          box.className = "stat-box";
+          const v = document.createElement("div");
+          v.className = "stat-val";
+          v.textContent = String(val);
+          const l = document.createElement("div");
+          l.className = "muted";
+          l.textContent = k.replaceAll("_", " ");
+          box.append(v, l);
+          metricsRow.appendChild(box);
+        });
+      }
+    }
+  }
+
+  async function loadAdmin() {
+    if (!supabase || currentProfile?.role !== "admin") return;
+    const { data: analytics } = await supabase.rpc("get_platform_analytics");
+    const aEl = document.getElementById("adminAnalytics");
+    aEl.innerHTML = "";
+    Object.entries(analytics || {}).forEach(([k, val]) => {
+      const box = document.createElement("div");
+      box.className = "stat-box";
+      const v = document.createElement("div");
+      v.className = "stat-val";
+      v.textContent = String(val);
+      const l = document.createElement("div");
+      l.className = "muted";
+      l.textContent = k.replaceAll("_", " ");
+      box.append(v, l);
+      aEl.appendChild(box);
+    });
+
+    const { data: vids } = await supabase.from("videos").select("*").order("created_at", { ascending: false }).limit(40);
+    const vEl = document.getElementById("adminVideos");
+    vEl.innerHTML = "";
+    (vids || []).forEach(v => {
+      const row = document.createElement("div");
+      row.className = "card";
+      const t = document.createElement("strong");
+      t.textContent = `${v.title} [${v.status}]`;
+      const btns = document.createElement("div");
+      btns.className = "toolbar";
+      const appBtn = document.createElement("button");
+      appBtn.className = "primary";
+      appBtn.textContent = "Approve";
+      appBtn.onclick = async () => { await supabase.from("videos").update({ status: "approved" }).eq("id", v.id); loadAdmin(); };
+      const rejBtn = document.createElement("button");
+      rejBtn.className = "danger";
+      rejBtn.textContent = "Reject";
+      rejBtn.onclick = async () => { await supabase.from("videos").update({ status: "rejected", rejection_reason: "Policy review" }).eq("id", v.id); loadAdmin(); };
+      btns.append(appBtn, rejBtn);
+      row.append(t, btns);
+      vEl.appendChild(row);
+    });
+
+    const { data: reps } = await supabase.from("content_reports").select("*").order("created_at", { ascending: false }).limit(40);
+    const rEl = document.getElementById("adminReports");
+    rEl.innerHTML = "";
+    (reps || []).forEach(r => {
+      const row = document.createElement("div");
+      row.className = "card";
+      row.textContent = `${r.reason} (${r.status}) — Video ${r.video_id}`;
+      rEl.appendChild(row);
+    });
+  }
+
+  // PWA Splash Screen dismissal, Android Install App prompt, and Service Worker registration
+  const splash = document.getElementById("splashScreen");
+  window.addEventListener("load", () => {
+    setTimeout(() => splash?.classList.add("hide"), 350);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    }
+  });
+
+  let deferredInstallPrompt = null;
+  const installBtn = document.getElementById("installAppBtn");
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+  function updateInstallBtnLabel() {
+    if (!installBtn) return;
+    installBtn.textContent = lang === "hi" ? "ऐप इंस्टॉल करें" : "Install App";
+  }
+  updateInstallBtnLabel();
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (!isStandalone && installBtn) {
+      updateInstallBtnLabel();
+      installBtn.classList.remove("hidden");
+    }
+  });
+
+  installBtn?.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice.outcome === "accepted") {
+        installBtn.classList.add("hidden");
+      }
+    } else {
+      toast(lang === "hi"
+        ? "ब्राउज़र मेन्यू (⋮) से 'Add to Home screen' चुनें।"
+        : "Use your browser menu (⋮) → 'Install app' / 'Add to Home Screen'.");
+    }
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    installBtn?.classList.add("hidden");
+    toast(lang === "hi" ? "Lucky Earning इंस्टॉल हो गया!" : "Lucky Earning installed!");
+  });
+
+  document.getElementById("langToggle")?.addEventListener("click", updateInstallBtnLabel);
+
+  refreshSession();
+})();
+</script>
+</body>
+</html>

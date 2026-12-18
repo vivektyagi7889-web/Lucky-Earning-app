@@ -1,0 +1,5 @@
+config.js
+config.example.js
+.env
+.env.*
+node_modules

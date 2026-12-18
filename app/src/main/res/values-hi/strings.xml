@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Lucky Earning</string>
+    <string name="tagline">देखें। बनाएं। चमकें।</string>
+    <string name="nav_feed">फ़ीड</string>
+    <string name="nav_discover">खोजें</string>
+    <string name="nav_upload">बनाएं</string>
+    <string name="nav_wallet">रिवॉर्ड्स</string>
+    <string name="nav_profile">प्रोफ़ाइल</string>
+</resources>
